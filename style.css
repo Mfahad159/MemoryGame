@@ -35,8 +35,7 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 20px;
-    padding: 40px;
-    border-radius: 20px;
+    padding: 20px;
     max-width: 450px;
     width: 90%;
 }
@@ -45,7 +44,6 @@ body {
     font-size: 40px;
     font-weight: 800;
     color: var(--title-color);
-    text-shadow: 0 0 10px rgba(224, 170, 255, 0.5);
     margin-bottom: 0;
 }
 
@@ -58,12 +56,8 @@ body {
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    max-width: 350px;
+    max-width: 300px;
     margin: 0 auto;
-    background: rgba(123, 44, 191, 0.1);
-    padding: 10px 20px;
-    border-radius: 12px;
-    border: 1px solid var(--primary-purple);
 }
 
 .div-stats .stat-box {
