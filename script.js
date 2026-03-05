@@ -1,55 +1,123 @@
 // Initialize DOM elements
-const input = document.querySelector("input"),
-  guess = document.querySelector(".guess"),
-  checkButton = document.querySelector("button"),
-  remainChances = document.querySelector(".chances");
+const gameGrid = document.querySelector(".game-grid"),
+    movesDisplay = document.querySelector("#moves"),
+    secondsDisplay = document.querySelector("#seconds"),
+    msDisplay = document.querySelector("#milliseconds"),
+    restartBtn = document.querySelector("#restart-btn");
 
-// Set initial focus on the input field
-input.focus();
+// Game variables
+const symbols = ["✦", "◈", "⬢", "❈", "🌀", "⚛", "☣", "⌬"];
+let cards = [...symbols, ...symbols];
+let flippedCards = [];
+let matchedPairs = 0;
+let moves = 0;
+let timerStarted = false;
+let timeInterval;
+let startTime;
 
-// Function to reset the game
-const resetGame = () => {
-  randomNum = Math.floor(Math.random() * 100); // Generate a new random number
-  chance = 10; // Reset chances
-  input.disabled = false; // Enable input field
-  remainChances.textContent = chance; // Update chances display
-  guess.textContent = ""; // Clear guess display
-  guess.style.color = "#333"; // Reset guess text color
-  input.value = ""; // Clear input field
-  checkButton.textContent = "Check"; // Reset button text
-};
+// Shuffle function (Fisher-Yates)
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
 
-// Generate a random number between 0 and 99
-let randomNum = Math.floor(Math.random() * 100);
-let chance = 10;
+// Format time
+function pad(num) {
+    return num.toString().padStart(2, "0");
+}
 
-// Add click event listener to the check button
-checkButton.addEventListener("click", () => {
-  if (input.disabled) {
-    // If the input is disabled, reset the game
-    resetGame();
-    return;
-  }
+// Start timer
+function startTimer() {
+    startTime = Date.now();
+    timeInterval = setInterval(() => {
+        let elapsedTime = Date.now() - startTime;
+        let seconds = Math.floor(elapsedTime / 1000);
+        let ms = Math.floor((elapsedTime % 1000) / 10);
+        secondsDisplay.textContent = pad(seconds);
+        msDisplay.textContent = pad(ms);
+    }, 10);
+}
 
-  chance--; // Decrease chance by 1 on each click
-  let inputValue = input.value; // Get the value from the input field
+// Stop timer
+function stopTimer() {
+    clearInterval(timeInterval);
+}
 
-  if (inputValue == randomNum) { // Correct guess
-    [guess.textContent, input.disabled] = ["Contgrats! You found the number.", true];
-    [checkButton.textContent, guess.style.color] = ["Replay", "#27ae60"];
-  } else if (inputValue > randomNum && inputValue < 100) { // Guess is too high
-    [guess.textContent, remainChances.textContent] = ["Your guess is high", chance];
-    guess.style.color = "#333";
-  } else if (inputValue < randomNum && inputValue > 0) { // Guess is too low
-    [guess.textContent, remainChances.textContent] = ["Your guess is low", chance];
-    guess.style.color = "#333";
-  } else { // Invalid input (not in the range 1-99)
-    [guess.textContent, remainChances.textContent] = ["Your number is invalid", chance];
-    guess.style.color = "#e74c3c";
-  }
+// Initialize the game
+function initGame() {
+    // Reset variables
+    gameGrid.innerHTML = "";
+    flippedCards = [];
+    matchedPairs = 0;
+    moves = 0;
+    movesDisplay.textContent = moves;
+    secondsDisplay.textContent = "00";
+    msDisplay.textContent = "00";
+    stopTimer();
+    timerStarted = false;
 
-  if (chance == 0) { // No chances left, game over
-    [checkButton.textContent, input.disabled, inputValue] = ["Replay", true, ""];
-    [guess.textContent, guess.style.color] = ["You lost the game", "#e74c3c"];
-  }
-});
+    // Shuffle and display cards
+    shuffle(cards).forEach((emoji) => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.value = emoji;
+        card.innerHTML = "?"; // Show question mark initially
+        card.addEventListener("click", flipCard);
+        gameGrid.appendChild(card);
+    });
+}
+
+// Flip card logic
+function flipCard() {
+    if (this.classList.contains("flipped") || this.classList.contains("matched") || flippedCards.length === 2) {
+        return;
+    }
+
+    if (!timerStarted) {
+        startTimer();
+        timerStarted = true;
+    }
+
+    this.classList.add("flipped");
+    this.innerHTML = this.dataset.value;
+    flippedCards.push(this);
+
+    if (flippedCards.length === 2) {
+        moves++;
+        movesDisplay.textContent = moves;
+        checkMatch();
+    }
+}
+
+// Check if cards match
+function checkMatch() {
+    const [card1, card2] = flippedCards;
+    if (card1.dataset.value === card2.dataset.value) {
+        card1.classList.add("matched");
+        card2.classList.add("matched");
+        matchedPairs++;
+        flippedCards = [];
+
+        if (matchedPairs === symbols.length) {
+            stopTimer();
+            setTimeout(() => alert(`Congrats! You won in ${moves} moves!`), 500);
+        }
+    } else {
+        setTimeout(() => {
+            card1.classList.remove("flipped");
+            card2.classList.remove("flipped");
+            card1.innerHTML = "?";
+            card2.innerHTML = "?";
+            flippedCards = [];
+        }, 1000);
+    }
+}
+
+// Event listeners
+restartBtn.addEventListener("click", initGame);
+
+// Start game initially
+initGame();
